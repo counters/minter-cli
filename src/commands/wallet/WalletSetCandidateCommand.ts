@@ -6,10 +6,9 @@ import {
 } from 'nest-commander';
 import { Minter, TX_TYPE } from 'minter-js-sdk';
 import { ConfigMinterService } from '../../services/config/minter/config-minter.service';
+import { resolveConfigPath } from '../../services/config/ConfigPathResolver';
 import { Wallet } from '../../core/Wallet';
-import {
-  CANCEL_MESSAGE,
-} from '../../questions/ConfirmQuestion';
+import { CANCEL_MESSAGE } from '../../questions/ConfirmQuestion';
 import { ContentExporter } from '../../services/ContentExporter';
 
 @SubCommand({
@@ -49,7 +48,8 @@ export class WalletSetCandidateCommand extends CommandRunner {
       throw new Error('');
     }
 
-    const extConfig = new ConfigMinterService(options.config);
+    const configPath = await resolveConfigPath(options.config);
+    const extConfig = new ConfigMinterService(configPath);
     const confWallet = extConfig.wallet();
 
     const wallet = new Wallet(confWallet);
@@ -146,7 +146,7 @@ export class WalletSetCandidateCommand extends CommandRunner {
     chain_id: number = 2,
   ): Promise<string> {
     return new Promise<string>((resolve, reject) => {
-      let txParams = {
+      const txParams = {
         type: TX_TYPE.SET_CANDIDATE_ON,
         chainId: chain_id,
         data: {

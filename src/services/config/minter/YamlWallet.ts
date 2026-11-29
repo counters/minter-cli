@@ -2,7 +2,9 @@ import WalletType from './WalletType';
 
 function YamlMinter(obj: Record<string, any>): WalletType {
   if (obj.private_key && obj.seed_phrase) {
-    throw new Error('private_key && seed_phrase == null');
+    throw new Error(
+      'Set either wallet.private_key or wallet.seed_phrase, not both',
+    );
   }
   return {
     seed_phrase: obj.seed_phrase || null,

@@ -1,6 +1,7 @@
 import { Option, CommandRunner, SubCommand } from 'nest-commander';
 import { MinterApiService } from '../../services/minter-api/minter-api.service';
 import { ContentExporter } from '../../services/ContentExporter';
+import { resolveConfigPath } from '../../services/config/ConfigPathResolver';
 
 @SubCommand({
   name: 'candidate',
@@ -28,7 +29,8 @@ export class CandidateCommand extends CommandRunner {
   ): Promise<void> {
     // const {patch, config} = options;
     const candidate = inputs[0];
-    const minterApi = new MinterApiService(options.config);
+    const configPath = await resolveConfigPath(options.config);
+    const minterApi = new MinterApiService(configPath);
 
     minterApi
       .api()

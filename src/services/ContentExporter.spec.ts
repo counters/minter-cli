@@ -74,4 +74,20 @@ describe('ContentExporter', () => {
 
     expect(JSON.parse(output())).toEqual({ value: '9007199254740993' });
   });
+
+  it('does not print undefined after property names with --patches', () => {
+    const infoSpy = jest
+      .spyOn(console, 'info')
+      .mockImplementation(() => undefined);
+
+    exporter.print({ balance: [{ value: 1 }] }, true, {
+      patches: true,
+      pretty: true,
+    });
+
+    expect(
+      infoSpy.mock.calls.map((call: unknown[]) => String(call[0])),
+    ).toEqual(['balance', 'balance.0', 'balance.0.value']);
+    expect(output()).toBe('');
+  });
 });

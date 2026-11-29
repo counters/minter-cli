@@ -1,22 +1,28 @@
 import { ConfigMinterService } from '../config/minter/config-minter.service';
 import MinterApi from 'minter-typescript-sdk';
+import MinterType from '../config/minter/MinterType';
 import { GetMinterApi } from './GetMinterApi';
-import { ConfigConst } from '../config/ConfigConst';
+import { getStatus } from './GetStatus';
 
 export class MinterApiService extends GetMinterApi {
   private extConfig: ConfigMinterService;
+  private readonly minterConf: MinterType;
   private readonly minterApi: MinterApi;
-  constructor(config_file: string = ConfigConst.DEFAULT_CONFIG_FILE) {
+  constructor(config_file: string) {
     super();
 
     this.extConfig = new ConfigMinterService(config_file);
 
-    const minterConf = this.extConfig.minter();
-    this.minterApi = this.getMinterApi(minterConf);
+    this.minterConf = this.extConfig.minter();
+    this.minterApi = this.getMinterApi(this.minterConf);
   }
 
   api(): MinterApi {
     return this.minterApi;
+  }
+
+  status(): Promise<Record<string, any>> {
+    return getStatus(this.minterConf);
   }
 
   candidate(

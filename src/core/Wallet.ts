@@ -8,8 +8,7 @@ export class Wallet {
 
   constructor(
     private readonly secrets:
-      | { seed_phrase?: string; private_key?: string }
-      | WalletType,
+      { seed_phrase?: string; private_key?: string } | WalletType,
   ) {
     if (secrets.private_key) {
       this.wallet = walletFromPrivateKey(secrets.private_key);
@@ -17,7 +16,9 @@ export class Wallet {
     } else if (secrets.seed_phrase) {
       this.wallet = walletFromMnemonic(secrets.seed_phrase);
     } else {
-      throw new Error('private_key && seed_phrase == null');
+      throw new Error(
+        'Wallet is not configured: set wallet.seed_phrase or wallet.private_key in config.yml',
+      );
     }
   }
 

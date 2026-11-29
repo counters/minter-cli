@@ -9,7 +9,7 @@ export class JsonPatches {
     if (typeof obj !== 'object' || obj === null) {
       return [];
     }
-    let result: string[] = [];
+    const result: string[] = [];
     for (const key in obj) {
       if (obj.hasOwnProperty(key)) {
         const fullPath = prefix ? `${prefix}.${key}` : key;

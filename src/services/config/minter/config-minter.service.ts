@@ -11,7 +11,7 @@ export class ConfigMinterService extends ConfigYamlLoader {
   private readonly yamlContent: Record<string, any>;
 
   constructor(
-    yaml_file: string = ConfigConst.DEFAULT_CONFIG_FILE,
+    yaml_file: string,
     _yamlContent: Record<string, any> | null = null,
   ) {
     super();

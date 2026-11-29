@@ -12,6 +12,7 @@ Commands:
   version         Show app version
   api             Api v2 for Minter Node
   wallet          Wallet utility functions
+  config          Config utilities
   help [command]  display help for command
 ```
 
@@ -31,7 +32,7 @@ Requires **Node.js ≥ 20**
 npm i -g minter-cli
 ```
 
-Create a config.yml file in the application directory with the [contents below](#yaml-config)
+On the first run, the CLI creates a user config file automatically. You can also create `config.yml` in the working directory or use `minter-cli config init`. See [YAML Config](#yaml-config).
 
 ## Run Without Installation
 
@@ -58,13 +59,24 @@ echo $status
 minter-cli api candidate Mp12345bf7d1c833701ea490c2e77430486922a9fbef713b933cc3b32700f27777 --not_show_stakes false --patch "stakesList[?owner == 'Mx0903ab168597a7c86ad0d4b72424b3632be0af1b']"
 ```
 
-## YAML Config 
+## YAML Config
 
-By default, the tool looks for `config.yml` in the working directory. Use `--config` to specify a custom path. [Full config example](example.yml)
+The default `--config` value is `config.yml`. The CLI looks for it in the working directory first, then in the user config directory:
+
+- **Linux/macOS:** `$XDG_CONFIG_HOME/minter-cli/config.yml`, or `~/.config/minter-cli/config.yml` when `XDG_CONFIG_HOME` is not set.
+- **Windows:** `%APPDATA%\minter-cli\config.yml`.
+
+If no config is found, the CLI downloads the default `minter.urlapi` from
+[counters/minter-config](https://raw.githubusercontent.com/counters/minter-config/main/minter-cli/config/config.yml)
+and creates the user config file. If the download fails, it falls back to `http://127.0.0.1:8843/v2` and prints a warning.
+
+Use `minter-cli config init` to create the user config explicitly. The command never overwrites an existing file. To use another file, pass `--config <path>` to any command; a non-default path must exist.
+
+The generated config contains only the API URL and an empty wallet section. Add `wallet.seed_phrase` or `wallet.private_key` to use wallet commands. [Full config example](example.yml)
 
 ```yaml
 minter:
-  urlapi: 'http://localhost:8843/v2' # https://api-minter.mnst.club/v2
+  urlapi: 'https://api-minter.mnst.club/v2'
 wallet:
   seed_phrase: one two 000 .... # this SECRET !!!
 ```

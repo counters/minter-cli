@@ -17,7 +17,9 @@ export class ContentExporter {
     let out: any;
     if (options.patches) {
       new JsonPatches().printPropertyNames(result);
-    } else if (options.patch && options.patch.length > 0) {
+      return;
+    }
+    if (options.patch && options.patch.length > 0) {
       out = search(result, options.patch);
     } else {
       out = result;
@@ -32,12 +34,13 @@ export class ContentExporter {
 
   // JSON.stringify without util.inspect depth limit, BigInt-safe
   private stringify(value: unknown, space?: number): string {
-    const json = JSON.stringify(
+    const json: string | undefined = JSON.stringify(
       value,
       (_key: string, val: unknown) =>
         typeof val === 'bigint' ? val.toString() : val,
       space,
     );
+    if (json === undefined) return '';
     return space ? json + '\n' : json;
   }
 }

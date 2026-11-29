@@ -1,8 +1,9 @@
+import { ConfigConst } from '../ConfigConst';
 import MinterType from './MinterType';
 
 function YamlMinter(obj: Record<string, any>): MinterType {
   return {
-    urlapi: obj.urlapi || 'http://127.0.0.1:8843/v2',
+    urlapi: obj.urlapi || ConfigConst.DEFAULT_MINTER_URLAPI,
     timeout: obj.timeout || 60,
     http_headers: obj.http_headers || null,
     grpc: obj.grpc === true,
