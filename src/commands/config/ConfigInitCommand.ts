@@ -12,7 +12,7 @@ export class ConfigInitCommand extends CommandRunner {
       if (result.created) {
         console.log(`Created config: ${result.path}`);
         console.log(
-          'Add wallet.seed_phrase or wallet.private_key to use wallet commands.',
+          'Replace wallet.seed_phrase with your own to use wallet commands.',
         );
       } else {
         console.log(`Config already exists: ${result.path}`);

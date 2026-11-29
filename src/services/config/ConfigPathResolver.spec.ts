@@ -147,7 +147,10 @@ describe('ConfigPathResolver', () => {
 
       const content = readFileSync(userConfigPath(), 'utf8');
       expect(content).toContain('urlapi: https://remote.example/v2');
-      expect(content).toContain('wallet: {}');
+      expect(content).toContain('wallet:\n  chain_id: 1\n');
+      expect(content).toContain(
+        '  seed_phrase: one two ... # this SECRET !!!\n',
+      );
 
       if (process.platform !== 'win32') {
         expect(statSync(userConfigPath()).mode & 0o777).toBe(0o600);
@@ -337,9 +340,9 @@ describe('ConfigPathResolver', () => {
 
     expect(config.minter().urlapi).toBe('https://remote.example/v2');
     expect(config.wallet()).toEqual({
-      seed_phrase: null,
+      seed_phrase: 'one two ...',
       private_key: null,
-      chain_id: 2,
+      chain_id: 1,
     });
   });
 });

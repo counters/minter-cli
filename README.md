@@ -72,7 +72,15 @@ and creates the user config file. If the download fails, it falls back to `http:
 
 Use `minter-cli config init` to create the user config explicitly. The command never overwrites an existing file. To use another file, pass `--config <path>` to any command; a non-default path must exist.
 
-The generated config contains only the API URL and an empty wallet section. Add `wallet.seed_phrase` or `wallet.private_key` to use wallet commands. [Full config example](example.yml)
+The generated config contains the API URL plus a placeholder wallet section (`chain_id: 1`, `seed_phrase: one two ...`) that mirrors the remote template:
+
+```yaml
+wallet:
+  chain_id: 1
+  seed_phrase: one two ... # this SECRET !!!
+```
+
+Replace `wallet.seed_phrase` (or set `wallet.private_key` instead) before using the `wallet` commands — with the untouched placeholder they fail with `Invalid mnemonic phrase`. Note the generated `chain_id: 1` selects the mainnet, while the code default is `2`. [Full config example](example.yml)
 
 ```yaml
 minter:
