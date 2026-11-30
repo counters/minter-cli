@@ -8,14 +8,14 @@ import YamlWallet from './YamlWallet';
 
 @Injectable()
 export class ConfigMinterService extends ConfigYamlLoader {
-  private readonly yamlContent: Record<string, any>;
+  private readonly yamlContent: Record<string, unknown>;
 
   constructor(
-    yaml_file: string = ConfigConst.DEFAULT_CONFIG_FILE,
-    _yamlContent: Record<string, any> | null = null,
+    yaml_file: string,
+    _yamlContent: Record<string, unknown> | null = null,
   ) {
     super();
-    let tmpYamlContent: Record<string, any> | null = null;
+    let tmpYamlContent: Record<string, unknown> | null = null;
     if (_yamlContent) {
       this.yamlContent = _yamlContent;
     } else {
@@ -30,9 +30,16 @@ export class ConfigMinterService extends ConfigYamlLoader {
   }
 
   minter(path: string = ConfigConst.MINTER_PATCH): MinterType {
-    return YamlMinter(this.yamlContent[path]);
+    return YamlMinter(this.section(path));
   }
   wallet(path: string = ConfigConst.WALLET_PATCH): WalletType {
-    return YamlWallet(this.yamlContent[path]);
+    return YamlWallet(this.section(path));
+  }
+
+  private section(path: string): Record<string, unknown> {
+    const section = this.yamlContent[path];
+    return typeof section === 'object' && section !== null
+      ? (section as Record<string, unknown>)
+      : {};
   }
 }

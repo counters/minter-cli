@@ -6,22 +6,22 @@ import {
 } from 'nest-commander';
 import { Minter, TX_TYPE } from 'minter-js-sdk';
 import { ConfigMinterService } from '../../services/config/minter/config-minter.service';
+import { resolveConfigPath } from '../../services/config/ConfigPathResolver';
 import { Wallet } from '../../core/Wallet';
-import {
-  CANCEL_MESSAGE,
-} from '../../questions/ConfirmQuestion';
+import { CANCEL_MESSAGE } from '../../questions/ConfirmQuestion';
+import { toError } from '../../utils/toError';
 import { ContentExporter } from '../../services/ContentExporter';
 
 @SubCommand({
   name: 'set_candidate',
-  arguments: '<public_key>, <action>',
+  arguments: '<public_key> <action>',
   argsDescription: {
     public_key: 'Candidate publicKey Mp...',
     action: 'on, off',
   },
-  description: 'Set candidate on',
+  description: 'Enable or disable a candidate',
 })
-export class WalletSetCandidateCommand extends CommandRunner {
+export class SetCandidateCommand extends CommandRunner {
   private minter: Minter;
   private interactive = true;
 
@@ -44,12 +44,11 @@ export class WalletSetCandidateCommand extends CommandRunner {
   ): Promise<void> {
     const [public_key, action] = passedParams;
     if (!['on', 'off'].includes(action)) {
-      const error = 'action only `on` or `off`';
-      console.log(error);
-      throw new Error('');
+      throw new Error('action must be `on` or `off`');
     }
 
-    const extConfig = new ConfigMinterService(options.config);
+    const configPath = await resolveConfigPath(options.config);
+    const extConfig = new ConfigMinterService(configPath);
     const confWallet = extConfig.wallet();
 
     const wallet = new Wallet(confWallet);
@@ -108,7 +107,7 @@ export class WalletSetCandidateCommand extends CommandRunner {
     defaultValue: true,
   })
   parsePretty(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -125,7 +124,7 @@ export class WalletSetCandidateCommand extends CommandRunner {
     // defaultValue: false,
   })
   parsePatches(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -136,18 +135,18 @@ export class WalletSetCandidateCommand extends CommandRunner {
   })
   parseNoInteractive(val: string): boolean {
     this.interactive = false;
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   async send(
     publicKey: string,
-    type: number,
+    type: string,
     privateKey: string,
     chain_id: number = 2,
   ): Promise<string> {
     return new Promise<string>((resolve, reject) => {
-      let txParams = {
-        type: TX_TYPE.SET_CANDIDATE_ON,
+      const txParams = {
+        type: type,
         chainId: chain_id,
         data: {
           publicKey: publicKey,
@@ -158,11 +157,8 @@ export class WalletSetCandidateCommand extends CommandRunner {
         .then((txHash) => {
           resolve(txHash.hash);
         })
-        .catch((error) => {
-          const errorMsg =
-            error.response?.data?.error ?? error.response ?? error;
-          // console.error(errorMsg);
-          reject(errorMsg);
+        .catch((error: unknown) => {
+          reject(toError(error));
         });
     });
   }

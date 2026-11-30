@@ -14,20 +14,33 @@ export class ContentExporter {
       pretty: boolean;
     },
   ) {
-    let out: any;
+    let out: unknown;
     if (options.patches) {
       new JsonPatches().printPropertyNames(result);
-    } else if (options.patch && options.patch.length > 0) {
-      out = search(result, options.patch);
+      return;
+    }
+    if (options.patch && options.patch.length > 0) {
+      out = search(result, options.patch) as unknown;
     } else {
       out = result;
     }
     if (!skip_pip2bip) out = new MagicPipConvert().mbPipToBip(out);
-    if (!options.pretty) {
-      if (typeof out === 'string') process.stdout.write(out);
-      else process.stdout.write(JSON.stringify(out));
+    if (typeof out === 'string') {
+      process.stdout.write(options.pretty ? out + '\n' : out);
     } else {
-      console.info(out);
+      process.stdout.write(this.stringify(out, options.pretty ? 2 : undefined));
     }
+  }
+
+  // JSON.stringify without util.inspect depth limit, BigInt-safe
+  private stringify(value: unknown, space?: number): string {
+    const json: string | undefined = JSON.stringify(
+      value,
+      (_key: string, val: unknown) =>
+        typeof val === 'bigint' ? val.toString() : val,
+      space,
+    );
+    if (json === undefined) return '';
+    return space ? json + '\n' : json;
   }
 }

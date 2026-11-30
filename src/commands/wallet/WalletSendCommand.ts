@@ -6,11 +6,11 @@ import {
 } from 'nest-commander';
 import { Minter, TX_TYPE } from 'minter-js-sdk';
 import { ConfigMinterService } from '../../services/config/minter/config-minter.service';
+import { resolveConfigPath } from '../../services/config/ConfigPathResolver';
 import { parseNumber } from '../../utils/parseNumber';
+import { toError } from '../../utils/toError';
 import { Wallet } from '../../core/Wallet';
-import {
-  CANCEL_MESSAGE,
-} from '../../questions/ConfirmQuestion';
+import { CANCEL_MESSAGE } from '../../questions/ConfirmQuestion';
 
 @SubCommand({
   name: 'send',
@@ -43,7 +43,8 @@ export class WalletSendCommand extends CommandRunner {
     const [recipient, _amount, symbol] = passedParams;
     const amount = parseNumber(_amount);
 
-    const extConfig = new ConfigMinterService(options.config);
+    const configPath = await resolveConfigPath(options.config);
+    const extConfig = new ConfigMinterService(configPath);
     const confWallet = extConfig.wallet();
 
     const wallet = new Wallet(confWallet);
@@ -104,7 +105,7 @@ export class WalletSendCommand extends CommandRunner {
     defaultValue: true,
   })
   parsePretty(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -115,7 +116,7 @@ export class WalletSendCommand extends CommandRunner {
   })
   parseNoInteractive(val: string): boolean {
     this.interactive = false;
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   /*    @Option({
@@ -124,7 +125,7 @@ export class WalletSendCommand extends CommandRunner {
             description: 'force',
         })
         parseForce(val: string): boolean {
-            return JSON.parse(val);
+            return JSON.parse(val) as boolean;
         }*/
 
   async send(
@@ -135,7 +136,7 @@ export class WalletSendCommand extends CommandRunner {
     chain_id: number = 2,
   ): Promise<string> {
     return new Promise<string>((resolve, reject) => {
-      let txParams = {
+      const txParams = {
         type: TX_TYPE.SEND,
         chainId: chain_id,
         data: {
@@ -150,11 +151,8 @@ export class WalletSendCommand extends CommandRunner {
         .then((txHash) => {
           resolve(txHash.hash);
         })
-        .catch((error) => {
-          const errorMsg =
-            error.response?.data?.error ?? error.response ?? error;
-          // console.error(errorMsg);
-          reject(errorMsg);
+        .catch((error: unknown) => {
+          reject(toError(error));
         });
     });
   }

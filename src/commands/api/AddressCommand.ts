@@ -1,6 +1,7 @@
 import { Option, CommandRunner, SubCommand } from 'nest-commander';
 import { MinterApiService } from '../../services/minter-api/minter-api.service';
 import { ContentExporter } from '../../services/ContentExporter';
+import { resolveConfigPath } from '../../services/config/ConfigPathResolver';
 
 @SubCommand({
   name: 'address',
@@ -29,7 +30,8 @@ export class AddressCommand extends CommandRunner {
   ): Promise<void> {
     // const {patch, config} = options;
     const candidate = inputs[0];
-    const minterApi = new MinterApiService(options.config);
+    const configPath = await resolveConfigPath(options.config);
+    const minterApi = new MinterApiService(configPath);
 
     minterApi
       .api()
@@ -57,7 +59,7 @@ export class AddressCommand extends CommandRunner {
     defaultValue: false,
   })
   parseDelegated(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -84,7 +86,7 @@ export class AddressCommand extends CommandRunner {
     // defaultValue: false,
   })
   parsePatches(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -93,7 +95,7 @@ export class AddressCommand extends CommandRunner {
     defaultValue: true,
   })
   parsePretty(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -104,6 +106,6 @@ export class AddressCommand extends CommandRunner {
   })
   parseSkipPip2Bip(val: string): boolean {
     this.skipPip2Bip = true;
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 }
