@@ -1,11 +1,11 @@
 # minter-cli
 
 `minter-cli` is a command-line client for the Minter blockchain. It exposes the
-Minter Node API v2 as `api` subcommands, provides `wallet` utilities for
-generating keys and sending transactions, and manages the CLI configuration.
-API responses are converted from PIP to BIP by default, can be filtered with
-[JMESPath](https://jmespath.org), and can be printed as formatted or compact
-JSON.
+Minter Node API v2 as `api` subcommands, provides `cmd` transaction commands and
+`wallet` utilities for generating keys and sending transactions, and manages the
+CLI configuration. API responses are converted from PIP to BIP by default, can
+be filtered with [JMESPath](https://jmespath.org), and can be printed as
+formatted or compact JSON.
 
 ```bash
 $ minter-cli -h
@@ -17,6 +17,7 @@ Options:
 Commands:
   version         Show app version
   api             Api v2 for Minter Node
+  cmd             Blockchain transaction commands
   wallet          Wallet utility functions
   config          Config utilities
   help [command]  display help for command
@@ -61,12 +62,13 @@ minter-cli <command> [subcommand] --help
 
 ### Command Overview
 
-| Command   | Subcommands                                                             | Description                                            |
-| --------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
-| `version` | —                                                                       | Print the CLI version.                                 |
-| `api`     | `candidate`, `candidates`, `coin`, `address`, `status`, `set_candidate` | Query API v2 and submit candidate on/off transactions. |
-| `wallet`  | `generate`, `send`                                                      | Generate a wallet or send a transaction.               |
-| `config`  | `init`, `all`, `wallet`                                                 | Create or inspect the YAML config.                     |
+| Command   | Subcommands                                             | Description                                 |
+| --------- | ------------------------------------------------------- | ------------------------------------------- |
+| `version` | —                                                       | Print the CLI version.                      |
+| `api`     | `candidate`, `candidates`, `coin`, `address`, `status` | Query API v2.                               |
+| `cmd`     | `set_candidate`                                         | Submit blockchain transactions.             |
+| `wallet`  | `generate`, `send`                                      | Generate a wallet or send a transaction.    |
+| `config`  | `init`, `all`, `wallet`                                 | Create or inspect the YAML config.          |
 
 ### Common Options
 
@@ -76,7 +78,7 @@ supports `-h, --help`.
 **Config**
 
 `-c, --config <path>` — path to the YAML config (default: `config.yml`).
-Available on all `api` subcommands, `wallet send`, `config all`, and
+Available on all `api` and `cmd` subcommands, `wallet send`, `config all`, and
 `config wallet`. When the default is used, the CLI looks for `config.yml` in the
 working directory first, then in the user config directory, and creates the user
 config if needed. A non-default path must exist. This option is not available on
@@ -92,7 +94,7 @@ The following options are available on `api candidate`, `api candidates`,
 - `--pretty <boolean>` — pretty-print JSON (default: `true`); pass `false` for compact output
 - `--skip_pip2bip` — skip the automatic PIP to BIP conversion
 
-`api set_candidate` supports `--config`, `--patch`, `--patches`, and `--pretty`,
+`cmd set_candidate` supports `--config`, `--patch`, `--patches`, and `--pretty`,
 but not `--skip_pip2bip`. `wallet send` accepts `--config` and `--pretty`, but
 prints only the transaction hash.
 
@@ -104,7 +106,7 @@ prints only the transaction hash.
 **Confirmation**
 
 `-y, --no-interactive` — skip the confirmation prompt. Available on
-`api set_candidate` and `wallet send`.
+`cmd set_candidate` and `wallet send`.
 
 **Boolean Values**
 
@@ -171,7 +173,11 @@ No command-specific options.
 minter-cli api status
 ```
 
-#### `api set_candidate <public_key> <action>`
+### cmd
+
+`minter-cli cmd <subcommand> [arguments] [options]`
+
+#### `cmd set_candidate <public_key> <action>`
 
 Enables or disables a validator candidate. `action` must be `on` or `off`. The
 command uses the wallet from the config, so `wallet.seed_phrase` or
@@ -182,7 +188,7 @@ Command-specific options:
 - `-y, --no-interactive` — skip confirmation
 
 ```bash
-minter-cli api set_candidate Mp12345bf7d1c833701ea490c2e77430486922a9fbef713b933cc3b32700f27777 on
+minter-cli cmd set_candidate Mp12345bf7d1c833701ea490c2e77430486922a9fbef713b933cc3b32700f27777 on
 ```
 
 ### wallet
@@ -277,7 +283,7 @@ wallet:
   seed_phrase: one two ... # this SECRET !!!
 ```
 
-Replace `wallet.seed_phrase` (or set `wallet.private_key` instead) before using `wallet send` or `api set_candidate` — with the untouched placeholder they fail with `Invalid mnemonic phrase`. Note the generated `chain_id: 1` selects the mainnet, while the code default is `2`. [Full config example](example.yml)
+Replace `wallet.seed_phrase` (or set `wallet.private_key` instead) before using `wallet send` or `cmd set_candidate` — with the untouched placeholder they fail with `Invalid mnemonic phrase`. Note the generated `chain_id: 1` selects the mainnet, while the code default is `2`. [Full config example](example.yml)
 
 ```yaml
 minter:

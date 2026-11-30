@@ -4,7 +4,7 @@ import { CandidatesCommand } from './CandidatesCommand';
 import { CoinCommand } from './CoinCommand';
 import { AddressCommand } from './AddressCommand';
 import { StatusCommand } from './StatusCommand';
-import { WalletSetCandidateCommand } from '../wallet/WalletSetCandidateCommand';
+import { ApiSetCandidateCommand } from './ApiSetCandidateCommand';
 
 @Command({
   name: 'api',
@@ -14,7 +14,7 @@ import { WalletSetCandidateCommand } from '../wallet/WalletSetCandidateCommand';
     CoinCommand,
     AddressCommand,
     StatusCommand,
-    WalletSetCandidateCommand,
+    ApiSetCandidateCommand,
   ],
   description: 'Api v2 for Minter Node',
   // options: { isDefault: true }

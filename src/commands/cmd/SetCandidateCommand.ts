@@ -14,14 +14,14 @@ import { ContentExporter } from '../../services/ContentExporter';
 
 @SubCommand({
   name: 'set_candidate',
-  arguments: '<public_key>, <action>',
+  arguments: '<public_key> <action>',
   argsDescription: {
     public_key: 'Candidate publicKey Mp...',
     action: 'on, off',
   },
-  description: 'Set candidate on',
+  description: 'Enable or disable a candidate',
 })
-export class WalletSetCandidateCommand extends CommandRunner {
+export class SetCandidateCommand extends CommandRunner {
   private minter: Minter;
   private interactive = true;
 
@@ -44,9 +44,7 @@ export class WalletSetCandidateCommand extends CommandRunner {
   ): Promise<void> {
     const [public_key, action] = passedParams;
     if (!['on', 'off'].includes(action)) {
-      const error = 'action only `on` or `off`';
-      console.log(error);
-      throw new Error('');
+      throw new Error('action must be `on` or `off`');
     }
 
     const configPath = await resolveConfigPath(options.config);
