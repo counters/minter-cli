@@ -52,6 +52,13 @@ minter-cli api candidate Mp12345bf7d1c833701ea490c2e77430486922a9fbef713b933cc3b
 minter-cli api candidates --patch 'candidates[].publicKey'
 ```
 
+## Coin Info
+
+```bash
+minter-cli api coin BIP
+minter-cli api coin BIP --patch volume --pretty false
+```
+
 ## Usage in Bash Scripts
 
 ```bash

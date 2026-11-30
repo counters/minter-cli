@@ -1,6 +1,7 @@
 import { Command, CommandRunner } from 'nest-commander';
 import { CandidateCommand } from './CandidateCommand';
 import { CandidatesCommand } from './CandidatesCommand';
+import { CoinCommand } from './CoinCommand';
 import { AddressCommand } from './AddressCommand';
 import { StatusCommand } from './StatusCommand';
 import { WalletSetCandidateCommand } from '../wallet/WalletSetCandidateCommand';
@@ -10,6 +11,7 @@ import { WalletSetCandidateCommand } from '../wallet/WalletSetCandidateCommand';
   subCommands: [
     CandidateCommand,
     CandidatesCommand,
+    CoinCommand,
     AddressCommand,
     StatusCommand,
     WalletSetCandidateCommand,
