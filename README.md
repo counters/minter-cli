@@ -102,6 +102,23 @@ wallet:
   seed_phrase: one two 000 .... # this SECRET !!!
 ```
 
+## Inspecting the Config
+
+`minter-cli config all` prints the effective config, including default values, and the path of the file in use. `minter-cli config wallet` prints only the wallet section.
+
+Neither command ever prints `seed_phrase` or `private_key` values: it shows whether each is set and the address derived from it.
+
+```bash
+$ minter-cli config wallet
+Config: /home/user/.config/minter-cli/config.yml
+
+Wallet
+chain_id: 2
+seed_phrase: set
+private_key: not set
+Address: Mx0e31...
+```
+
 
 ## @TODO (Maybe..)
 

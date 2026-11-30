@@ -15,8 +15,13 @@ export class Wallet {
       { seed_phrase?: string; private_key?: string } | WalletType,
   ) {
     if (secrets.private_key) {
-      this.wallet = walletFromPrivateKey(secrets.private_key);
-      this.privateKey = secrets.private_key;
+      // Accept both plain and 0x-prefixed hex keys.
+      const privateKey = secrets.private_key.trim().replace(/^0x/i, '');
+      if (!/^[0-9a-f]{64}$/i.test(privateKey)) {
+        throw new Error('Invalid private key: expected 64 hex characters');
+      }
+      this.wallet = walletFromPrivateKey(Buffer.from(privateKey, 'hex'));
+      this.privateKey = privateKey;
     } else if (secrets.seed_phrase) {
       this.wallet = walletFromMnemonic(secrets.seed_phrase);
     } else {

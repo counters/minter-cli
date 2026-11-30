@@ -1,9 +1,11 @@
 import { Command, CommandRunner } from 'nest-commander';
+import { ConfigAllCommand } from './ConfigAllCommand';
 import { ConfigInitCommand } from './ConfigInitCommand';
+import { ConfigWalletCommand } from './ConfigWalletCommand';
 
 @Command({
   name: 'config',
-  subCommands: [ConfigInitCommand],
+  subCommands: [ConfigInitCommand, ConfigAllCommand, ConfigWalletCommand],
   description: 'Config utilities',
 })
 export class ConfigCommand extends CommandRunner {
