@@ -8,6 +8,7 @@ import { Minter, TX_TYPE } from 'minter-js-sdk';
 import { ConfigMinterService } from '../../services/config/minter/config-minter.service';
 import { resolveConfigPath } from '../../services/config/ConfigPathResolver';
 import { parseNumber } from '../../utils/parseNumber';
+import { toError } from '../../utils/toError';
 import { Wallet } from '../../core/Wallet';
 import { CANCEL_MESSAGE } from '../../questions/ConfirmQuestion';
 
@@ -104,7 +105,7 @@ export class WalletSendCommand extends CommandRunner {
     defaultValue: true,
   })
   parsePretty(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -115,7 +116,7 @@ export class WalletSendCommand extends CommandRunner {
   })
   parseNoInteractive(val: string): boolean {
     this.interactive = false;
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   /*    @Option({
@@ -124,7 +125,7 @@ export class WalletSendCommand extends CommandRunner {
             description: 'force',
         })
         parseForce(val: string): boolean {
-            return JSON.parse(val);
+            return JSON.parse(val) as boolean;
         }*/
 
   async send(
@@ -150,11 +151,8 @@ export class WalletSendCommand extends CommandRunner {
         .then((txHash) => {
           resolve(txHash.hash);
         })
-        .catch((error) => {
-          const errorMsg =
-            error.response?.data?.error ?? error.response ?? error;
-          // console.error(errorMsg);
-          reject(errorMsg);
+        .catch((error: unknown) => {
+          reject(toError(error));
         });
     });
   }

@@ -7,13 +7,11 @@ import { readFile } from 'fs/promises';
 })
 export class VersionCommand extends CommandRunner {
   async run(
-    passedParams: string[],
-    options?: Record<string, any>,
+    _passedParams: string[],
+    _options?: Record<string, any>,
   ): Promise<void> {
     const version = await this.getVersion();
-    // console.log(passedParams);
     console.log(`minter-cli version ${version}`);
-    // process.stdout.write(`minter-cli version ${version}`);
     return Promise.resolve(undefined);
   }
 
@@ -30,7 +28,7 @@ export class VersionCommand extends CommandRunner {
   async getVersion(): Promise<string> {
     const packageJson = JSON.parse(
       await readFile(__dirname + '/../../package.json', 'utf-8'),
-    );
+    ) as { version: string };
     return packageJson.version;
   }
 }

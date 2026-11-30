@@ -20,7 +20,8 @@ import { WalletSetCandidateCommand } from '../wallet/WalletSetCandidateCommand';
   // options: { isDefault: true }
 })
 export class ApiCommand extends CommandRunner {
-  run(passedParams: string[], options?: Record<string, any>): Promise<void> {
+  run(_passedParams: string[], _options?: Record<string, any>): Promise<void> {
     this.command.help();
+    return Promise.resolve(undefined);
   }
 }

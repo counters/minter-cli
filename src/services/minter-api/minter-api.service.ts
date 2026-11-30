@@ -31,7 +31,7 @@ export class MinterApiService extends GetMinterApi {
     height: number | null = null,
   ) {
     // console.log('MinterApiService candidate');
-    this.minterApi
+    void this.minterApi
       .getCandidateGrpc(candidate, notShowStakes, height)
       .then((result) => {
         // console.log(r.toObject())

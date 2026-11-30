@@ -9,6 +9,7 @@ import { ConfigMinterService } from '../../services/config/minter/config-minter.
 import { resolveConfigPath } from '../../services/config/ConfigPathResolver';
 import { Wallet } from '../../core/Wallet';
 import { CANCEL_MESSAGE } from '../../questions/ConfirmQuestion';
+import { toError } from '../../utils/toError';
 import { ContentExporter } from '../../services/ContentExporter';
 
 @SubCommand({
@@ -108,7 +109,7 @@ export class WalletSetCandidateCommand extends CommandRunner {
     defaultValue: true,
   })
   parsePretty(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -125,7 +126,7 @@ export class WalletSetCandidateCommand extends CommandRunner {
     // defaultValue: false,
   })
   parsePatches(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -136,18 +137,18 @@ export class WalletSetCandidateCommand extends CommandRunner {
   })
   parseNoInteractive(val: string): boolean {
     this.interactive = false;
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   async send(
     publicKey: string,
-    type: number,
+    type: string,
     privateKey: string,
     chain_id: number = 2,
   ): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       const txParams = {
-        type: TX_TYPE.SET_CANDIDATE_ON,
+        type: type,
         chainId: chain_id,
         data: {
           publicKey: publicKey,
@@ -158,11 +159,8 @@ export class WalletSetCandidateCommand extends CommandRunner {
         .then((txHash) => {
           resolve(txHash.hash);
         })
-        .catch((error) => {
-          const errorMsg =
-            error.response?.data?.error ?? error.response ?? error;
-          // console.error(errorMsg);
-          reject(errorMsg);
+        .catch((error: unknown) => {
+          reject(toError(error));
         });
     });
   }

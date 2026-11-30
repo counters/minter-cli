@@ -59,7 +59,7 @@ export class CandidateCommand extends CommandRunner {
     defaultValue: true,
   })
   parseBoolean(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -86,7 +86,7 @@ export class CandidateCommand extends CommandRunner {
     // defaultValue: false,
   })
   parsePatches(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -95,7 +95,7 @@ export class CandidateCommand extends CommandRunner {
     defaultValue: true,
   })
   parsePretty(val: string): boolean {
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 
   @Option({
@@ -106,6 +106,6 @@ export class CandidateCommand extends CommandRunner {
   })
   parseSkipPip2Bip(val: string): boolean {
     this.skipPip2Bip = true;
-    return JSON.parse(val);
+    return JSON.parse(val) as boolean;
   }
 }

@@ -8,7 +8,8 @@ import { WalletSendCommand } from './WalletSendCommand';
   description: 'Wallet utility functions',
 })
 export class WalletCommand extends CommandRunner {
-  run(passedParams: string[], options?: Record<string, any>): Promise<void> {
+  run(_passedParams: string[], _options?: Record<string, any>): Promise<void> {
     this.command.help();
+    return Promise.resolve(undefined);
   }
 }

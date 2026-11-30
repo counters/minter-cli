@@ -14,13 +14,13 @@ export class ContentExporter {
       pretty: boolean;
     },
   ) {
-    let out: any;
+    let out: unknown;
     if (options.patches) {
       new JsonPatches().printPropertyNames(result);
       return;
     }
     if (options.patch && options.patch.length > 0) {
-      out = search(result, options.patch);
+      out = search(result, options.patch) as unknown;
     } else {
       out = result;
     }

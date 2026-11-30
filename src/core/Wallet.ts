@@ -1,8 +1,12 @@
-import { walletFromPrivateKey, walletFromMnemonic } from 'minterjs-wallet';
+import {
+  walletFromPrivateKey,
+  walletFromMnemonic,
+  Wallet as MinterWallet,
+} from 'minterjs-wallet';
 import WalletType from '../services/config/minter/WalletType';
 
 export class Wallet {
-  private readonly wallet: any;
+  private readonly wallet: MinterWallet;
   private privateKey: string | null = null;
   private address: string | null = null;
 
@@ -26,13 +30,13 @@ export class Wallet {
     if (!this.privateKey) {
       this.privateKey = this.wallet.getPrivateKeyString().slice(2);
     }
-    return <string>this.privateKey;
+    return this.privateKey;
   }
 
   getAddressString(): string {
     if (!this.address) {
       this.address = this.wallet.getAddressString();
     }
-    return <string>this.address;
+    return this.address;
   }
 }

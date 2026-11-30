@@ -5,9 +5,12 @@ import * as yaml from 'js-yaml';
 import { readFileSync } from 'fs';
 
 export class ConfigYamlLoader {
-  protected load(yamlFile: string): Record<string, any> | null {
+  protected load(yamlFile: string): Record<string, unknown> | null {
     try {
-      return yaml.load(readFileSync(yamlFile, 'utf8')) as Record<string, any>;
+      return yaml.load(readFileSync(yamlFile, 'utf8')) as Record<
+        string,
+        unknown
+      >;
     } catch (e) {
       console.error(`Error load yaml file ${yamlFile}`);
       console.error(e);

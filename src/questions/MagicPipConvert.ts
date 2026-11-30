@@ -6,14 +6,15 @@ export class MagicPipConvert {
   private minLength = 12;
   private convertAmount = new ConvertAmount();
 
-  mbPipToBip(input: any): any {
+  mbPipToBip(input: unknown): unknown {
     if (Array.isArray(input)) {
       return input.map((item) => this.mbPipToBip(item));
     } else if (typeof input === 'object' && input !== null) {
-      const result: { [key: string]: any } = {};
-      for (const key in input) {
-        if (input.hasOwnProperty(key)) {
-          result[key] = this.mbPipToBip(input[key]);
+      const source = input as Record<string, unknown>;
+      const result: Record<string, unknown> = {};
+      for (const key in source) {
+        if (Object.prototype.hasOwnProperty.call(source, key)) {
+          result[key] = this.mbPipToBip(source[key]);
         }
       }
       return result;
