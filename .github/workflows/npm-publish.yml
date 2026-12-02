@@ -21,9 +21,43 @@ jobs:
           node-version: '24.x'
       - run: npm ci
       - run: npm test
+      - name: Validate agent skill
+        run: |
+          npx --yes skills@1.9.1 add . --list | tee /tmp/skills-list.txt
+          grep -q 'minter-cli' /tmp/skills-list.txt
+        env:
+          DISABLE_TELEMETRY: '1'
+          NO_COLOR: '1'
+      - name: Ensure skills are not packed into npm
+        run: |
+          if npm pack --dry-run 2>&1 | grep -q 'skills/'; then
+            echo "skills/ must not be included in the npm package" >&2
+            exit 1
+          fi
+
+  package-skill:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package agent skill
+        run: |
+          test -f skills/minter-cli/SKILL.md
+          cd skills
+          zip -r ../minter-cli.skill minter-cli -x 'minter-cli/evals/*'
+          cd ..
+          unzip -l minter-cli.skill
+          unzip -l minter-cli.skill | grep -q 'minter-cli/SKILL.md'
+      - name: Upload skill to release
+        run: gh release upload "${{ github.event.release.tag_name }}" minter-cli.skill --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   publish-npm:
-    needs: build
+    needs: [build, package-skill]
     runs-on: ubuntu-latest
     environment: release
 

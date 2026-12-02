@@ -53,6 +53,30 @@ automatically. You can also create `config.yml` in the working directory or use
 npx minter-cli
 ```
 
+## Use with AI Agents
+
+The repository includes an agent skill for `minter-cli` in
+[`skills/minter-cli`](skills/minter-cli). It teaches agents to run read-only API
+queries, filter responses with JMESPath, inspect the config safely, and prepare
+`wallet send` / `cmd set_candidate` commands for you to run manually. The skill
+never sends transactions or prints seed phrases.
+
+Install it with the [skills CLI](https://skills.sh) (Node.js ≥ 22.20 for the
+installer):
+
+```bash
+npx skills add counters/minter-cli --skill minter-cli -g
+```
+
+Or install directly from the skill folder:
+
+```bash
+npx skills add https://github.com/counters/minter-cli/tree/main/skills/minter-cli
+```
+
+Choose your agent during installation, or pass `-a <agent>` explicitly, for
+example `-a opencode`.
+
 ## Basic Usage
 
 ```bash
