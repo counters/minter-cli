@@ -37,7 +37,7 @@ Commands:
 
 ## Install
 
-Requires **Node.js ≥ 20**
+Requires **Node.js ≥ 22**
 
 ```bash
 npm i -g minter-cli

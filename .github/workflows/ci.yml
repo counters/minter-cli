@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.x', '24.x']
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint:check
+      - run: npm run format:check
+      - run: npm test
+      - name: Validate agent skill
+        if: matrix.node-version == '24.x'
+        run: |
+          npx --yes skills@1.9.1 add . --list | tee /tmp/skills-list.txt
+          grep -q 'minter-cli' /tmp/skills-list.txt
+        env:
+          DISABLE_TELEMETRY: '1'
+          NO_COLOR: '1'
+      - name: Ensure skills are not packed into npm
+        if: matrix.node-version == '24.x'
+        run: |
+          if npm pack --dry-run 2>&1 | grep -q 'skills/'; then
+            echo "skills/ must not be included in the npm package" >&2
+            exit 1
+          fi

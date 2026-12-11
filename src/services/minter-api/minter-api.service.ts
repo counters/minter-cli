@@ -2,7 +2,6 @@ import { ConfigMinterService } from '../config/minter/config-minter.service';
 import MinterApi from 'minter-typescript-sdk';
 import MinterType from '../config/minter/MinterType';
 import { GetMinterApi } from './GetMinterApi';
-import { getStatus } from './GetStatus';
 
 export class MinterApiService extends GetMinterApi {
   private extConfig: ConfigMinterService;
@@ -21,8 +20,8 @@ export class MinterApiService extends GetMinterApi {
     return this.minterApi;
   }
 
-  status(): Promise<Record<string, any>> {
-    return getStatus(this.minterConf);
+  status() {
+    return this.minterApi.getStatusGrpc(this.minterConf.timeout * 1000);
   }
 
   candidate(

@@ -3,6 +3,9 @@ minter:
   grpc: false
   grpc_hostname: localhost
   grpc_port: 8842
+#  timeout: 60
+#  http_headers:
+#    Authorization: 'Bearer <token>'
 wallet:
   chain_id: 1
   seed_phrase: one two 000 .... # this SECRET !!!

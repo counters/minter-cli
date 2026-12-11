@@ -1,42 +1,22 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://docs.github.com/en/actions/publishing-packages/publishing-nodejs-packages
+# Publish the package to npm via OIDC and attach the agent skill bundle to the release.
+# Build, lint and test checks run in ci.yml.
 
 name: Publish to NPM via OIDC
 
 on:
   release:
-    types: [created]
+    types: [released]
 
 permissions:
   id-token: write  # Required for OIDC
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.x'
-      - run: npm ci
-      - run: npm test
-      - name: Validate agent skill
-        run: |
-          npx --yes skills@1.9.1 add . --list | tee /tmp/skills-list.txt
-          grep -q 'minter-cli' /tmp/skills-list.txt
-        env:
-          DISABLE_TELEMETRY: '1'
-          NO_COLOR: '1'
-      - name: Ensure skills are not packed into npm
-        run: |
-          if npm pack --dry-run 2>&1 | grep -q 'skills/'; then
-            echo "skills/ must not be included in the npm package" >&2
-            exit 1
-          fi
+  checks:
+    uses: ./.github/workflows/ci.yml
 
   package-skill:
-    needs: build
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -57,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   publish-npm:
-    needs: [build, package-skill]
+    needs: [package-skill]
     runs-on: ubuntu-latest
     environment: release
 

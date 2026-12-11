@@ -5,8 +5,8 @@ export class GetMinterApi {
   protected getMinterApi(config: MinterType) {
     const httpOptions: HttpOptions = {
       raw: config.urlapi + '/',
-      timeout: config.timeout,
-      headers: null,
+      timeout: config.timeout * 1000,
+      headers: config.http_headers ? [config.http_headers] : null,
     };
 
     const grpcOptions: GrpcOptions | null = config.grpc

@@ -1,12 +1,15 @@
 {
   "name": "minter-cli",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Command line client for the Minter blockchain",
   "author": "webcounters (https://github.com/counters)",
   "private": false,
   "license": "Apache-2.0",
   "bin": {
     "minter-cli": "dist/main.js"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "repository": {
     "type": "git",

@@ -43,6 +43,15 @@ describe('renderMinter', () => {
     expect(output).toContain('grpc_port: 8842');
     expect(output).toContain('grpc_deadline: 30000');
   });
+
+  it('masks http header values and shows only the names', () => {
+    const output = renderMinter(
+      YamlMinter({ http_headers: { Authorization: 'Bearer secret-token' } }),
+    );
+
+    expect(output).toContain('http_headers: {"Authorization":"***"}');
+    expect(output).not.toContain('secret-token');
+  });
 });
 
 describe('renderWallet', () => {
