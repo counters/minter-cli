@@ -7,3 +7,8 @@ wallet:
   chain_id: 1
   seed_phrase: one two 000 .... # this SECRET !!!
 #  private_key: a1b2..... # this SECRET !!!
+# A value may be a file:// reference instead of the text itself. Such a value is read as
+# a UTF-8 text file with the trailing newline trimmed; the path is absolute or relative to
+# the current working directory. Keep the file private, for example chmod 600.
+#  seed_phrase: file:///home/user/.minter/seed.txt
+#  private_key: file://./private.key

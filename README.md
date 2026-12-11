@@ -316,11 +316,24 @@ wallet:
   seed_phrase: one two 000 .... # this SECRET !!!
 ```
 
+### Secrets from a file
+
+`wallet.seed_phrase` and `wallet.private_key` may hold a `file://` reference instead of the value itself: such a value is read as a UTF-8 text file, and the trailing newline is trimmed. The path may be absolute or relative to the current working directory.
+
+```yaml
+wallet:
+  chain_id: 1
+  seed_phrase: file:///home/user/.minter/seed.txt
+#  private_key: file://./private.key
+```
+
+Keep the referenced file private (`chmod 600`) and out of git. Exactly one of `seed_phrase` and `private_key` may be set, inline or as a `file://` reference. If the file cannot be read, the command reports `Cannot read wallet.seed_phrase file: ...` (or `wallet.private_key`) and exits with code 1.
+
 ## Inspecting the Config
 
 `minter-cli config all` prints the effective config, including default values, and the path of the file in use. `minter-cli config wallet` prints only the wallet section.
 
-Neither command ever prints `seed_phrase` or `private_key` values: it shows whether each is set and the address derived from it.
+Neither command ever prints `seed_phrase` or `private_key` values: it shows whether each is set and the address derived from it. A `file://` reference shows as `set` as well — the path and the file content are never printed.
 
 ```bash
 $ minter-cli config wallet

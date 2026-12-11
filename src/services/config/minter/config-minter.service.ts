@@ -15,18 +15,19 @@ export class ConfigMinterService extends ConfigYamlLoader {
     _yamlContent: Record<string, unknown> | null = null,
   ) {
     super();
-    let tmpYamlContent: Record<string, unknown> | null = null;
+
     if (_yamlContent) {
       this.yamlContent = _yamlContent;
-    } else {
-      tmpYamlContent = this.load(yaml_file);
+      return;
     }
-    if (tmpYamlContent != null) {
-      this.yamlContent = tmpYamlContent;
-    } else {
+
+    const loaded = this.load(yaml_file);
+    if (loaded == null) {
       console.error('Not loaded yaml file');
       throw new Error('Not loaded yaml file');
     }
+
+    this.yamlContent = loaded;
   }
 
   minter(path: string = ConfigConst.MINTER_PATCH): MinterType {
