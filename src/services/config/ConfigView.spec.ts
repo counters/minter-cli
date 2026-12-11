@@ -1,4 +1,8 @@
 import { walletFromMnemonic } from 'minterjs-wallet';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import { tmpdir } from 'os';
+import { ConfigMinterService } from './minter/config-minter.service';
 import YamlMinter from './minter/YamlMinter';
 import WalletType from './minter/WalletType';
 import { renderMinter, renderWallet } from './ConfigView';
@@ -42,6 +46,35 @@ describe('renderMinter', () => {
 });
 
 describe('renderWallet', () => {
+  let tempRoot: string;
+
+  beforeEach(() => {
+    tempRoot = mkdtempSync(join(tmpdir(), 'minter-cli-view-'));
+  });
+
+  afterEach(() => {
+    rmSync(tempRoot, { recursive: true, force: true });
+  });
+
+  it('shows a file based secret as set and never prints the file content', () => {
+    const filePath = join(tempRoot, 'seed.txt');
+    writeFileSync(filePath, `${MNEMONIC}\n`);
+
+    // The config resolves the file:// reference, the view still shows only the flag.
+    const config = new ConfigMinterService('config.yml', {
+      wallet: { chain_id: 2, seed_phrase: `file://${filePath}` },
+    });
+
+    const output = renderWallet(config.wallet());
+
+    expect(output).toContain('seed_phrase: set');
+    expect(output).not.toContain(MNEMONIC);
+    expect(output).not.toContain('abandon');
+    expect(output).toContain(
+      `Address: ${walletFromMnemonic(MNEMONIC).getAddressString()}`,
+    );
+  });
+
   it('shows derived address and never prints the seed phrase', () => {
     const output = renderWallet(wallet({ seed_phrase: MNEMONIC }));
 
