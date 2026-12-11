@@ -8,6 +8,9 @@
   "bin": {
     "minter-cli": "dist/main.js"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/counters/minter-cli.git"
