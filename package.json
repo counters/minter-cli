@@ -1,6 +1,6 @@
 {
   "name": "minter-cli",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Command line client for the Minter blockchain",
   "author": "webcounters (https://github.com/counters)",
   "private": false,
