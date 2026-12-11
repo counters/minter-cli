@@ -16,27 +16,15 @@ function redactSecrets(message: string, wallet: WalletType): string {
   return out;
 }
 
-function headerValue(value: unknown): string {
-  if (value === null || value === undefined || value === '') {
+function headerValue(headers: Record<string, string> | null): string {
+  if (!headers || Object.keys(headers).length === 0) {
     return NOT_SET;
   }
-  if (value instanceof Map) {
-    return JSON.stringify(Object.fromEntries(value));
-  }
-  if (typeof value === 'object') {
-    return JSON.stringify(value);
-  }
-  if (typeof value === 'string') {
-    return value;
-  }
-  if (
-    typeof value === 'number' ||
-    typeof value === 'boolean' ||
-    typeof value === 'bigint'
-  ) {
-    return value.toString();
-  }
-  return NOT_SET;
+  // Header values may carry tokens, show only the header names.
+  const masked = Object.fromEntries(
+    Object.keys(headers).map((key) => [key, '***']),
+  );
+  return JSON.stringify(masked);
 }
 
 function walletAddress(wallet: WalletType): string {
