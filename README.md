@@ -1,5 +1,7 @@
 # minter-cli
 
+[![Build](https://github.com/counters/minter-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/counters/minter-cli/actions/workflows/ci.yml)
+
 `minter-cli` is a command-line client for the Minter blockchain. It exposes the
 Minter Node API v2 as `api` subcommands, provides `cmd` transaction commands and
 `wallet` utilities for generating keys and sending transactions, and manages the
