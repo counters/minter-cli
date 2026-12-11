@@ -5,7 +5,7 @@ name: Publish to NPM via OIDC
 
 on:
   release:
-    types: [created]
+    types: [released]
 
 permissions:
   id-token: write  # Required for OIDC
