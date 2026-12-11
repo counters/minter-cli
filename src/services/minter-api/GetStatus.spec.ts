@@ -10,7 +10,8 @@ import {
 import MinterType from '../config/minter/MinterType';
 import { getStatus } from './GetStatus';
 
-// Node status payload, shaped like the real API v2 /status response.
+// Node status payload, shaped like the API v2 /status response.
+// public_key and node_id are fake placeholders, not values of a real node.
 const TEST_STATUS = {
   version: '3.4.1',
   network: 'minter-mainnet-5',
@@ -18,8 +19,8 @@ const TEST_STATUS = {
   latest_block_time: '2026-12-10T23:46:33.297692541Z',
   catching_up: false,
   public_key:
-    'Mpe70f3be9507b62f125aa03703a32832bf43e550b3982cf8430eb800bca236d26',
-  node_id: 'e52a506ae829f5407c748613e59b5d1d87a736c7',
+    'Mpb0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0',
+  node_id: 'b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0',
   moniker: 'test-node',
 };
 
