@@ -1,5 +1,4 @@
 import { Command, CommandRunner } from 'nest-commander';
-import { readFile } from 'fs/promises';
 
 @Command({
   name: 'version',
@@ -10,7 +9,7 @@ export class VersionCommand extends CommandRunner {
     _passedParams: string[],
     _options?: Record<string, any>,
   ): Promise<void> {
-    const version = await this.getVersion();
+    const version = this.getVersion();
     console.log(`minter-cli version ${version}`);
     return Promise.resolve(undefined);
   }
@@ -25,10 +24,10 @@ export class VersionCommand extends CommandRunner {
             return JSON.parse(val);
         }*/
 
-  async getVersion(): Promise<string> {
-    const packageJson = JSON.parse(
-      await readFile(__dirname + '/../../package.json', 'utf-8'),
-    ) as { version: string };
+  getVersion(): string {
+    // Static require lets Bun embed package.json into the compiled executable.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const packageJson = require('../../package.json') as { version: string };
     return packageJson.version;
   }
 }
