@@ -1,4 +1,5 @@
 .yarn
+.github
 bin
 docs/api
 src
@@ -7,3 +8,4 @@ test
 config.yml
 .env
 skills
+latest.json*

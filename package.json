@@ -17,8 +17,9 @@
   },
   "scripts": {
     "build": "nest build",
-    "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\"",
+    "build:bin": "bun build ./src/main.ts --compile --outfile ./dist/minter-cli --external class-transformer --external class-validator --external @nestjs/microservices --external @nestjs/platform-express --external @nestjs/websockets",
+    "format": "prettier --write \"src/**/*.ts\" \".github/scripts/**/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \".github/scripts/**/*.mjs\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
