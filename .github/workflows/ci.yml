@@ -33,6 +33,12 @@ jobs:
       - run: npm run lint:check
       - run: npm run format:check
       - run: npm test
+      - name: Test release manifest generator
+        if: matrix.node-version == '24.x'
+        run: |
+          node --check .github/scripts/generate-latest-json.mjs
+          node .github/scripts/generate-latest-json.mjs --help > /dev/null
+          node --test .github/scripts/generate-latest-json.test.mjs
       - name: Validate agent skill
         if: matrix.node-version == '24.x'
         run: |
@@ -41,10 +47,12 @@ jobs:
         env:
           DISABLE_TELEMETRY: '1'
           NO_COLOR: '1'
-      - name: Ensure skills are not packed into npm
+      - name: Ensure release files are not packed into npm
         if: matrix.node-version == '24.x'
         run: |
-          if npm pack --dry-run 2>&1 | grep -q 'skills/'; then
-            echo "skills/ must not be included in the npm package" >&2
+          PACK_OUTPUT=$(npm pack --dry-run 2>&1)
+          if echo "$PACK_OUTPUT" | grep -qE '(skills/|latest\.json|\.github/)'; then
+            echo "skills/, latest.json and .github/ must not be included in the npm package" >&2
+            echo "$PACK_OUTPUT" | grep -E '(skills/|latest\.json|\.github/)' >&2
             exit 1
           fi

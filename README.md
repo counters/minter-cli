@@ -348,6 +348,37 @@ private_key: not set
 Address: Mx0e31...
 ```
 
+## Release Manifest
+
+Every stable release publishes `latest.json` with the package version, release
+notes, npm tarball SHA-256, and a Sigstore signature. The manifest describes the
+npm package, not the agent skill bundle.
+
+```bash
+curl -fsSLO https://github.com/counters/minter-cli/releases/latest/download/latest.json
+curl -fsSLO https://github.com/counters/minter-cli/releases/latest/download/latest.json.sigstore.json
+```
+
+Verify the manifest with [cosign](https://docs.sigstore.dev/cosign/):
+
+```bash
+cosign verify-blob latest.json \
+  --bundle latest.json.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/counters/minter-cli/\.github/workflows/npm-publish\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+The `npm.integrity` field is the sha512 integrity value that npm checks during
+installation. Use `npm.sha256` to verify the downloaded tarball manually:
+
+```bash
+url=$(jq -r '.npm.tarball' latest.json)
+sha256=$(jq -r '.npm.sha256' latest.json)
+curl -fsSL "$url" -o minter-cli.tgz
+echo "$sha256  minter-cli.tgz" | sha256sum -c -
+```
+
+On macOS, use `shasum -a 256 -c -` instead of `sha256sum -c -`.
 
 ## @TODO (Maybe..)
 

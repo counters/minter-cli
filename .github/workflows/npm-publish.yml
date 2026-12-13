@@ -1,5 +1,5 @@
-# Publish the package to npm via OIDC and attach the agent skill bundle to the release.
-# Build, lint and test checks run in ci.yml.
+# Publish the package to npm via OIDC and attach the agent skill bundle and
+# signed release manifest to the release. Build, lint and test checks run in ci.yml.
 
 name: Publish to NPM via OIDC
 
@@ -8,8 +8,11 @@ on:
     types: [released]
 
 permissions:
-  id-token: write  # Required for OIDC
   contents: read
+
+concurrency:
+  group: npm-publish-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
 
 jobs:
   checks:
@@ -23,6 +26,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Package agent skill
         run: |
           test -f skills/minter-cli/SKILL.md
@@ -32,21 +37,193 @@ jobs:
           unzip -l minter-cli.skill
           unzip -l minter-cli.skill | grep -q 'minter-cli/SKILL.md'
       - name: Upload skill to release
-        run: gh release upload "${{ github.event.release.tag_name }}" minter-cli.skill --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" minter-cli.skill --repo "$GITHUB_REPOSITORY" --clobber
 
   publish-npm:
     needs: [package-skill]
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      contents: read
+      id-token: write # Required for OIDC
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24.x'
           registry-url: https://registry.npmjs.org/
+      - name: Validate release tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "Release tag $TAG does not match package version v$VERSION" >&2
+            exit 1
+          fi
       - run: npm ci
       - run: npm run build
-      - run: npm publish --access public --provenance
+      - name: Publish to npm
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "minter-cli@$VERSION" version >/dev/null 2>&1; then
+            echo "minter-cli@$VERSION is already published; skipping npm publish"
+          else
+            npm publish --access public --provenance
+          fi
+
+  release-manifest:
+    needs: [publish-npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # Required for keyless Sigstore signing
+    env:
+      IDENTITY: https://github.com/${{ github.workflow_ref }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - name: Fetch npm metadata and tarball
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "Release tag $TAG does not match package version v$VERSION" >&2
+            exit 1
+          fi
+
+          for attempt in $(seq 1 30); do
+            if curl -fsS "https://registry.npmjs.org/minter-cli/$VERSION" -o "$RUNNER_TEMP/npm.json"; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "npm registry metadata for minter-cli@$VERSION is not available" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+
+          jq -e --arg version "$VERSION" '
+            .name == "minter-cli" and
+            .version == $version and
+            (.dist.tarball | startswith("https://registry.npmjs.org/")) and
+            (.dist.integrity | type == "string")
+          ' "$RUNNER_TEMP/npm.json" > /dev/null
+
+          TARBALL_URL=$(jq -r '.dist.tarball' "$RUNNER_TEMP/npm.json")
+          curl -fsSL "$TARBALL_URL" -o "$RUNNER_TEMP/minter-cli-$VERSION.tgz"
+      - name: Verify npm provenance
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PROVENANCE_URL=$(jq -r '.dist.attestations.url // empty' "$RUNNER_TEMP/npm.json")
+
+          if [ -z "$PROVENANCE_URL" ]; then
+            PROVENANCE_URL="https://registry.npmjs.org/-/npm/v1/attestations/minter-cli@$VERSION"
+          fi
+
+          case "$PROVENANCE_URL" in
+            https://registry.npmjs.org/*) ;;
+            *)
+              echo "Unexpected provenance URL: $PROVENANCE_URL" >&2
+              exit 1
+              ;;
+          esac
+
+          for attempt in $(seq 1 10); do
+            if curl -fsS "$PROVENANCE_URL" -o /dev/null; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 10 ]; then
+              echo "npm provenance attestation for minter-cli@$VERSION is not available" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+      - name: Generate latest.json
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          node .github/scripts/generate-latest-json.mjs \
+            --npm-metadata "$RUNNER_TEMP/npm.json" \
+            --tarball "$RUNNER_TEMP/minter-cli-$VERSION.tgz" \
+            --output latest.json
+      - name: Validate latest.json
+        run: |
+          jq -e '
+            .schemaVersion == 1 and
+            .name == "minter-cli" and
+            (.version | type == "string") and
+            (.tag | startswith("v")) and
+            (.notes | type == "string") and
+            (.npm.sha256 | test("^[0-9a-f]{64}$")) and
+            (.npm.integrity | startswith("sha512-")) and
+            (.signature.type == "sigstore")
+          ' latest.json > /dev/null
+      - name: Sign latest.json
+        run: |
+          cosign sign-blob --yes \
+            --bundle latest.json.sigstore.json \
+            latest.json
+
+          cosign verify-blob latest.json \
+            --bundle latest.json.sigstore.json \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      - name: Upload signature
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" latest.json.sigstore.json --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Upload manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" latest.json --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Verify published release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/verify"
+
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern latest.json \
+            --dir "$RUNNER_TEMP/verify" \
+            --clobber
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern latest.json.sigstore.json \
+            --dir "$RUNNER_TEMP/verify" \
+            --clobber
+
+          cmp latest.json "$RUNNER_TEMP/verify/latest.json"
+
+          cosign verify-blob "$RUNNER_TEMP/verify/latest.json" \
+            --bundle "$RUNNER_TEMP/verify/latest.json.sigstore.json" \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+          TARBALL_URL=$(jq -r '.npm.tarball' "$RUNNER_TEMP/verify/latest.json")
+          curl -fsSL "$TARBALL_URL" -o "$RUNNER_TEMP/verify/minter-cli.tgz"
+
+          EXPECTED=$(jq -r '.npm.sha256' "$RUNNER_TEMP/verify/latest.json")
+          ACTUAL=$(sha256sum "$RUNNER_TEMP/verify/minter-cli.tgz" | awk '{print $1}')
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "Published tarball sha256 does not match latest.json" >&2
+            exit 1
+          fi
