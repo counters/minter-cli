@@ -81,11 +81,16 @@ jobs:
   release-manifest:
     needs: [publish-npm]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: write
       id-token: write # Required for keyless Sigstore signing
     env:
       IDENTITY: https://github.com/${{ github.workflow_ref }}
+      # npm publishes asynchronously: the version document and its attestations
+      # can stay unavailable (404) for several minutes after `npm publish` exits.
+      REGISTRY_RETRY_ATTEMPTS: 60
+      REGISTRY_RETRY_DELAY_SECONDS: 10
 
     steps:
       - uses: actions/checkout@v4
@@ -107,15 +112,25 @@ jobs:
             exit 1
           fi
 
-          for attempt in $(seq 1 30); do
-            if curl -fsS "https://registry.npmjs.org/minter-cli/$VERSION" -o "$RUNNER_TEMP/npm.json"; then
+          for attempt in $(seq 1 "$REGISTRY_RETRY_ATTEMPTS"); do
+            STATUS=$(curl -sS -o "$RUNNER_TEMP/npm.json" -w '%{http_code}' \
+              "https://registry.npmjs.org/minter-cli/$VERSION") || STATUS=000
+            if [ "$STATUS" = "200" ]; then
               break
             fi
-            if [ "$attempt" -eq 30 ]; then
+            case "$STATUS" in
+              404|000|5??) ;;
+              *)
+                echo "Unexpected HTTP $STATUS from npm registry for minter-cli@$VERSION" >&2
+                exit 1
+                ;;
+            esac
+            if [ "$attempt" -eq "$REGISTRY_RETRY_ATTEMPTS" ]; then
               echo "npm registry metadata for minter-cli@$VERSION is not available" >&2
               exit 1
             fi
-            sleep 5
+            echo "npm registry metadata for minter-cli@$VERSION is not available yet (HTTP $STATUS, attempt $attempt/$REGISTRY_RETRY_ATTEMPTS); retrying in ${REGISTRY_RETRY_DELAY_SECONDS}s" >&2
+            sleep "$REGISTRY_RETRY_DELAY_SECONDS"
           done
 
           jq -e --arg version "$VERSION" '
@@ -126,7 +141,8 @@ jobs:
           ' "$RUNNER_TEMP/npm.json" > /dev/null
 
           TARBALL_URL=$(jq -r '.dist.tarball' "$RUNNER_TEMP/npm.json")
-          curl -fsSL "$TARBALL_URL" -o "$RUNNER_TEMP/minter-cli-$VERSION.tgz"
+          curl -fsSL --retry 10 --retry-delay 6 --retry-all-errors \
+            "$TARBALL_URL" -o "$RUNNER_TEMP/minter-cli-$VERSION.tgz"
       - name: Verify npm provenance
         run: |
           VERSION=$(node -p "require('./package.json').version")
@@ -144,15 +160,31 @@ jobs:
               ;;
           esac
 
-          for attempt in $(seq 1 10); do
-            if curl -fsS "$PROVENANCE_URL" -o /dev/null; then
-              exit 0
+          # Attestations are indexed after the version document, so retry long
+          # enough to outlast npm propagation and any cached 404 responses.
+          for attempt in $(seq 1 "$REGISTRY_RETRY_ATTEMPTS"); do
+            STATUS=$(curl -sS -o "$RUNNER_TEMP/attestations.json" -w '%{http_code}' \
+              "$PROVENANCE_URL") || STATUS=000
+            if [ "$STATUS" = "200" ]; then
+              if jq -e '.attestations | length > 0' "$RUNNER_TEMP/attestations.json" > /dev/null 2>&1; then
+                exit 0
+              fi
+              echo "npm attestations for minter-cli@$VERSION do not contain provenance" >&2
+              exit 1
             fi
-            if [ "$attempt" -eq 10 ]; then
+            case "$STATUS" in
+              404|000|5??) ;;
+              *)
+                echo "Unexpected HTTP $STATUS from npm attestations for minter-cli@$VERSION" >&2
+                exit 1
+                ;;
+            esac
+            if [ "$attempt" -eq "$REGISTRY_RETRY_ATTEMPTS" ]; then
               echo "npm provenance attestation for minter-cli@$VERSION is not available" >&2
               exit 1
             fi
-            sleep 5
+            echo "npm provenance attestation for minter-cli@$VERSION is not available yet (HTTP $STATUS, attempt $attempt/$REGISTRY_RETRY_ATTEMPTS); retrying in ${REGISTRY_RETRY_DELAY_SECONDS}s" >&2
+            sleep "$REGISTRY_RETRY_DELAY_SECONDS"
           done
       - name: Generate latest.json
         run: |
